@@ -1,28 +1,11 @@
-// Entry point. Import order matters: each module registers itself on window.CityDrive.
+// Entry point. Styles first, then the game bootstrap; modules declare their own dependencies.
 import './styles/base.css';
 import './styles/ui.css';
 import './styles/overlays.css';
-import './engine/three.js';
-import './core/config.js';
-import './core/state.js';
-import './core/audio.js';
-import './core/textures.js';
-import './graphics/lod.js';
-import './graphics/mudlockTech.js';
-import './graphics/postprocessing.js';
-import './graphics/parallax.js';
-import './graphics/profiler.js';
-import './world/terrain.js';
-import './world/bridge.js';
-import './world/biomes.js';
-import './world/grassSystem.js';
-import './entities/carModels.js';
-import './entities/particles.js';
-import './entities/traffic.js';
-import './entities/powerups.js';
-import './entities/roadEvents.js';
-import './entities/chaseMode.js';
-import './ui/hud.js';
-import './ui/controls.js';
-import './ui/menus.js';
 import './main.js';
+
+// Debug handle for the browser console, dev server only
+if (import.meta.env.DEV) {
+  Promise.all([import('./core/state.js'), import('./world/terrain.js')])
+    .then(([{ state }, { terrain }]) => { window.drively = { state, terrain }; });
+}
