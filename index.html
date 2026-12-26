@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0b101b">
+  <title>Городской Драйв 4.5</title>
+</head>
+<body>
+  <div id="game-container"><canvas id="game-canvas"></canvas></div>
+
+  <div id="screen-fx">
+    <canvas id="rain-glass"></canvas>
+    <canvas id="speed-lines"></canvas>
+    <div id="speed-vignette"></div>
+    <div id="hit-flash"></div>
+    <div id="lightning-flash"></div>
+    <div id="damage-vignette"></div>
+  </div>
+
+  <div id="combo-badge">🔥 ×2</div>
+  <div id="chase-hud-bar" class="hidden">
+    <div id="chase-hud-title">🚨 ПОГОНЯ</div>
+    <div class="chase-hp-track"><div id="chase-hp-fill"></div></div>
+    <div id="chase-hud-val">0</div>
+  </div>
+  <div id="toast-wrap"></div>
+  <canvas id="minimap" width="92" height="150"></canvas>
+  <div id="speedo-wrap"><canvas id="speedo" width="164" height="164"></canvas></div>
+  <div id="fps-badge">60 FPS</div>
+  <div id="profiler-panel"></div>
+
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-cluster">
+        <div class="pill speed-card">
+          <div class="speed-row">
+            <span id="hud-speed">0</span>
+            <span class="speed-unit">КМ/Ч</span>
+            <span id="hud-gear">D1</span>
+          </div>
+          <div class="rpm-track"><div id="hud-rpm"></div></div>
+          <div class="hp-row">
+            <span class="hp-label">HP</span>
+            <div class="hp-track"><div id="hud-hp"></div></div>
+          </div>
+        </div>
+        <div class="pill stats-pill">
+          <div class="stat-item"><span class="stat-label">Очки</span><span class="stat-val" id="hud-score">0</span></div>
+          <div class="stat-item"><span class="stat-label">Путь</span><span class="stat-val" id="hud-dist">0.0 км</span></div>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; align-items:flex-end;">
+        <div class="hud-cluster">
+          <button class="icon-btn" id="btn-cam" title="Сменить камеру (C)" aria-label="Камера">📷</button>
+          <button class="icon-btn" id="btn-time" title="Время суток (T)" aria-label="Время суток">☀️</button>
+          <button class="icon-btn" id="btn-weather" title="Погода (E)" aria-label="Погода">🌤</button>
+          <button class="icon-btn" id="btn-audio" title="Звук (M)" aria-label="Звук">🔊</button>
+          <button class="icon-btn" id="btn-pause" title="Настройки / Пауза (P)" aria-label="Пауза">⏸</button>
+        </div>
+        <div class="hud-env-bar">
+          <span class="mini-badge biome" id="badge-biome">🏙 Город</span>
+          <span class="mini-badge" id="badge-cam">Сзади</span>
+          <span class="mini-badge" id="badge-time">День 13:00</span>
+          <span class="mini-badge" id="badge-weather">Ясно</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="controls-left">
+        <button class="drive-btn handbrake-btn" id="btn-handbrake" aria-label="Ручной тормоз">РУЧНИК</button>
+        <div class="steer-buttons-wrap" id="steer-buttons">
+          <button class="drive-btn steer-btn" id="btn-left" aria-label="Влево">◀</button>
+          <button class="drive-btn steer-btn" id="btn-right" aria-label="Вправо">▶</button>
+        </div>
+        <div id="wheel-wrap" aria-label="Виртуальный руль">
+          <svg id="wheel-graphic" viewBox="0 0 100 100" fill="none">
+            <circle cx="50" cy="50" r="41" stroke="rgba(255,255,255,0.88)" stroke-width="8"/>
+            <path d="M50 50 L12 45 M50 50 L88 45 M50 50 L50 89" stroke="rgba(255,255,255,0.75)" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="50" cy="50" r="13" fill="rgba(15,23,42,0.92)" stroke="rgba(56,189,248,0.95)" stroke-width="2.5"/>
+            <rect x="46" y="6" width="8" height="9" rx="2" fill="#ef4444"/>
+          </svg>
+        </div>
+      </div>
+      <div class="controls-right">
+        <button class="drive-btn chase-action-btn hidden" id="btn-chase-action" aria-label="Действие"><span id="chase-action-label">🛢</span></button>
+        <button class="drive-btn nitro-btn" id="btn-nitro" aria-label="Нитро">
+          <div class="nitro-fill" id="nitro-fill"></div>
+          <span>⚡<br>НИТРО</span>
+        </button>
+        <button class="drive-btn pedal-btn pedal-brake" id="btn-brake" aria-label="Тормоз">
+          <span style="font-size:18px;">■</span><span>ТОРМОЗ</span>
+        </button>
+        <button class="drive-btn pedal-btn pedal-gas" id="btn-gas" aria-label="Газ">
+          <span style="font-size:18px;">▲</span><span id="gas-label">АВТО</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- START OVERLAY -->
+  <div class="overlay" id="start-overlay">
+    <div class="panel">
+      <div class="brand-kicker">● v4.5 • Three.js r180 • Mudlock-63 • Планарные отражения • Bake</div>
+      <h1 class="title-main">ГОРОДСКОЙ ДРАЙВ</h1>
+      <p class="subtitle">Исправлен поворот колёс, пул частиц для стабильных FPS, детальные модели, перепады высот, смена биомов (город → поля → деревня → горы → мост), LOD, параллакс и шейдерная цветокоррекция.</p>
+      <div class="setting-group"><div class="setting-label"><span>Ориентация экрана</span></div>
+        <div class="chip-row" data-group="orientation">
+          <button class="chip active" data-val="auto">Авто</button>
+          <button class="chip" data-val="portrait">Вертик.</button>
+          <button class="chip" data-val="landscape">Гориз.</button>
+        </div>
+      </div>
+      <div class="setting-group"><div class="setting-label"><span>Режим игры</span></div>
+        <div class="chip-row" data-group="gameMode">
+          <button class="chip active" data-val="classic">🛣 Свободный</button>
+          <button class="chip" data-val="escape">🚨 Погоня</button>
+          <button class="chip" data-val="cop">🚔 За копа</button>
+        </div>
+      </div>
+      <div class="setting-group"><div class="setting-label"><span>Транспорт</span></div>
+        <div class="chip-row" data-group="vehicleType">
+          <button class="chip active" data-val="car">🚗 Автомобиль</button>
+          <button class="chip" data-val="moto">🏍 Мотоцикл</button>
+        </div>
+      </div>
+      <div class="setting-group"><div class="setting-label"><span>Цвет кузова</span></div><div class="swatch-row" id="swatch-start"></div></div>
+      <div class="setting-group"><div class="setting-label"><span>Управление на телефоне</span></div>
+        <div class="chip-row" data-group="controlMode">
+          <button class="chip active" data-val="buttons">Кнопки</button>
+          <button class="chip" data-val="wheel">Руль</button>
+          <button class="chip" data-val="tilt">Наклон</button>
+        </div>
+      </div>
+      <div class="setting-group"><div class="setting-label"><span>Старт: время суток</span></div>
+        <div class="chip-row" data-group="startTime">
+          <button class="chip" data-val="0.24">Рассвет</button>
+          <button class="chip active" data-val="0.52">День</button>
+          <button class="chip" data-val="0.74">Закат</button>
+          <button class="chip" data-val="0.04">Ночь</button>
+        </div>
+      </div>
+      <div class="setting-group"><div class="setting-label"><span>Старт: погода</span></div>
+        <div class="chip-row" data-group="startWeather">
+          <button class="chip active" data-val="clear">Ясно</button>
+          <button class="chip" data-val="rain">Дождь</button>
+          <button class="chip" data-val="fog">Туман</button>
+          <button class="chip" data-val="snow">Снег</button>
+          <button class="chip" data-val="storm">Гроза</button>
+        </div>
+      </div>
+      <div class="setting-group traffic-setting">
+        <div class="setting-label"><span>Режим трафика</span></div>
+        <div class="chip-row" data-group="trafficMode" style="margin-bottom:8px;">
+          <button class="chip active" data-val="manual">Ручной</button>
+          <button class="chip" data-val="progression">Прогрессия 🏆</button>
+          <button class="chip" data-val="random">Рандом 🎲</button>
+        </div>
+        <div class="setting-label"><span>Плотность трафика</span><strong data-traffic-label>40% · 10 авто</strong></div>
+        <input class="traffic-slider" type="range" min="0" max="100" step="5" value="40" data-traffic-slider aria-label="Плотность трафика">
+        <div class="traffic-scale"><span>Пусто</span><span>Плотный поток</span></div>
+      </div>
+      <button class="primary-btn" id="btn-start">Поехали</button>
+      <div class="controls-hint">
+        ПК: <b>WASD / ←↑↓→</b> • <b>Space</b> Ручник • <b>Shift</b> Нитро • <b>C</b> Камера • <b>E</b> Погода • <b>T</b> Время • <b>F3</b> Профайлер<br>
+        Рекорд: <b id="menu-best">0</b> очков
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div class="overlay hidden" id="pause-overlay">
+    <div class="panel">
+      <div class="brand-kicker">Пауза и настройки</div>
+      <h2 class="title-main" style="font-size:24px;">Настройки</h2>
+
+      <div class="settings-tabs">
+        <button class="settings-tab active" data-tab="controls">🎮 Управление</button>
+        <button class="settings-tab" data-tab="game">🚦 Игра</button>
+        <button class="settings-tab" data-tab="gfx">✨ Графика</button>
+      </div>
+
+      <div class="settings-pane" data-pane="controls">
+        <div class="setting-group"><div class="setting-label"><span>Транспорт</span></div>
+          <div class="chip-row" data-group="vehicleTypePause">
+            <button class="chip active" data-val="car">🚗 Автомобиль</button>
+            <button class="chip" data-val="moto">🏍 Мотоцикл</button>
+          </div>
+        </div>
+        <div class="setting-group"><div class="setting-label"><span>Цвет кузова</span></div><div class="swatch-row" id="swatch-pause"></div></div>
+        <div class="setting-group"><div class="setting-label"><span>Режим руления</span></div>
+          <div class="chip-row" data-group="controlModePause">
+            <button class="chip active" data-val="buttons">Кнопки</button>
+            <button class="chip" data-val="wheel">Руль</button>
+            <button class="chip" data-val="tilt">Наклон</button>
+          </div>
+        </div>
+        <div class="setting-group traffic-setting">
+          <div class="setting-label"><span>Чувствительность поворота</span><strong data-steer-sens-label>112%</strong></div>
+          <input class="traffic-slider" type="range" min="70" max="160" step="2" value="112" data-steer-sens-slider aria-label="Чувствительность поворота">
+        </div>
+        <div class="setting-group traffic-setting">
+          <div class="setting-label"><span>Размер кнопок поворота</span><strong data-steer-scale-label>100%</strong></div>
+          <input class="traffic-slider" type="range" min="70" max="160" step="5" value="100" data-steer-scale-slider aria-label="Размер кнопок поворота">
+        </div>
+        <div class="setting-group"><div class="setting-label"><span>Ориентация экрана</span></div>
+          <div class="chip-row" data-group="orientationMode">
+            <button class="chip active" data-val="auto">Авто</button>
+            <button class="chip" data-val="portrait">Вертик.</button>
+            <button class="chip" data-val="landscape">Гориз.</button>
+          </div>
+        </div>
+        <div class="toggle-row on" id="toggle-autogas"><span>Авто-газ (круиз)</span><div class="toggle-pill"></div></div>
+        <div class="toggle-row on" id="toggle-vibration"><span>Вибрация (отдача при ударе)</span><div class="toggle-pill"></div></div>
+      </div>
+
+      <div class="settings-pane hidden" data-pane="game">
+        <div class="setting-group"><div class="setting-label"><span>Время суток</span></div>
+          <div class="chip-row" data-group="setTime">
+            <button class="chip" data-val="0.24">Рассвет</button>
+            <button class="chip" data-val="0.52">День</button>
+            <button class="chip" data-val="0.74">Закат</button>
+            <button class="chip" data-val="0.04">Ночь</button>
+          </div>
+        </div>
+        <div class="setting-group"><div class="setting-label"><span>Погода</span></div>
+          <div class="chip-row" data-group="setWeather">
+            <button class="chip" data-val="clear">Ясно</button>
+            <button class="chip" data-val="rain">Дождь</button>
+            <button class="chip" data-val="fog">Туман</button>
+            <button class="chip" data-val="snow">Снег</button>
+            <button class="chip" data-val="storm">Гроза</button>
+          </div>
+        </div>
+        <div class="setting-group traffic-setting">
+          <div class="setting-label"><span>Режим трафика</span></div>
+          <div class="chip-row" data-group="trafficModePause" style="margin-bottom:8px;">
+            <button class="chip active" data-val="manual">Ручной</button>
+            <button class="chip" data-val="progression">Прогрессия 🏆</button>
+            <button class="chip" data-val="random">Рандом 🎲</button>
+          </div>
+          <div class="setting-label"><span>Плотность трафика</span><strong data-traffic-label>40% · 10 авто</strong></div>
+          <input class="traffic-slider" type="range" min="0" max="100" step="5" value="40" data-traffic-slider aria-label="Плотность трафика">
+        </div>
+        <div class="toggle-row on" id="toggle-autocycle"><span>Автосмена времени и погоды</span><div class="toggle-pill"></div></div>
+      </div>
+
+      <div class="settings-pane hidden" data-pane="gfx">
+        <div class="setting-group"><div class="setting-label"><span>Графика (адаптивный DPR)</span></div>
+          <div class="chip-row" data-group="quality">
+            <button class="chip" data-val="ultra">Супер графон</button>
+            <button class="chip" data-val="high">Высокая</button>
+            <button class="chip active" data-val="med">Баланс</button>
+            <button class="chip" data-val="low">Макс. FPS</button>
+          </div>
+        </div>
+        <div class="setting-group"><div class="setting-label"><span>Стиль графики / Шейдеры</span></div>
+          <div class="chip-row" data-group="shaderPreset">
+            <button class="chip" data-val="off">Выкл</button>
+            <button class="chip active" data-val="natural">Натур.</button>
+            <button class="chip" data-val="cinematic">Кино</button>
+            <button class="chip" data-val="vivid">Яркий</button>
+            <button class="chip" data-val="driver2">Driver 2</button>
+            <button class="chip" data-val="driver3">Driver 3</button>
+            <button class="chip" data-val="outrun">OutRun</button>
+          </div>
+        </div>
+        <div class="toggle-row on" id="toggle-bloom"><span>Half-Res Bloom свечение</span><div class="toggle-pill"></div></div>
+        <div class="setting-group" style="margin-top:8px;">
+          <div class="setting-label"><span>Технологии графики</span><strong id="webgl-badge" style="color:#38bdf8;">WebGL2</strong></div>
+          <div class="gfx-toggle-grid">
+            <div class="toggle-row compact on" id="toggle-gfx-normalMaps" data-gfx-key="normalMaps"><span>Нормаль-/бамп-карты</span><div class="toggle-pill"></div></div>
+            <div class="toggle-row compact on" id="toggle-gfx-ibl" data-gfx-key="ibl"><span>IBL-отражения среды</span><div class="toggle-pill"></div></div>
+            <div class="toggle-row compact on" id="toggle-gfx-contactShadows" data-gfx-key="contactShadows"><span>Контактные тени (AO)</span><div class="toggle-pill"></div></div>
+            <div class="toggle-row compact on" id="toggle-gfx-skyShader" data-gfx-key="skyShader"><span>Rayleigh/Mie небо</span><div class="toggle-pill"></div></div>
+            <div class="toggle-row compact on" id="toggle-gfx-fxaa" data-gfx-key="fxaa"><span>Сглаживание FXAA</span><div class="toggle-pill"></div></div>
+            <div class="toggle-row compact on" id="toggle-gfx-windFoliage" data-gfx-key="windFoliage"><span>Трава и ветер (Inst.)</span><div class="toggle-pill"></div></div>
+            <div class="toggle-row compact" id="toggle-gfx-wetReflections" data-gfx-key="wetReflections"><span>Отражения в лужах</span><div class="toggle-pill"></div></div>
+            <div class="toggle-row compact" id="toggle-gfx-carReflections" data-gfx-key="carReflections"><span>Живые отражения (CubeCam)</span><div class="toggle-pill"></div></div>
+            <div class="toggle-row compact" id="toggle-gfx-volumetricLight" data-gfx-key="volumetricLight"><span>Объёмный свет</span><div class="toggle-pill"></div></div>
+            <div class="toggle-row compact" id="toggle-gfx-motionBlur" data-gfx-key="motionBlur"><span>Motion Blur</span><div class="toggle-pill"></div></div>
+            <div class="toggle-row compact on" id="toggle-gfx-colorGrading" data-gfx-key="colorGrading"><span>LUT / виньетка</span><div class="toggle-pill"></div></div>
+            <div class="toggle-row compact" id="toggle-gfx-celShading" data-gfx-key="celShading"><span>Мягкий Toon</span><div class="toggle-pill"></div></div>
+            <div class="toggle-row compact" id="toggle-gfx-pixelArt" data-gfx-key="pixelArt"><span>Ретро-пиксель (OutRun)</span><div class="toggle-pill"></div></div>
+            <div class="toggle-row compact on" id="toggle-gfx-webgl2" data-gfx-key="webgl2"><span>WebGL2 (перезагр.)</span><div class="toggle-pill"></div></div>
+          </div>
+        </div>
+        <div class="toggle-row" id="toggle-profiler"><span>Профайлер FPS / Draw Calls (F3)</span><div class="toggle-pill"></div></div>
+      </div>
+
+      <button class="primary-btn" id="btn-resume" style="margin-top:8px;">Продолжить</button>
+      <button class="secondary-btn" id="btn-restart-pause">Начать заново</button>
+    </div>
+  </div>
+
+  <!-- GAME OVER OVERLAY -->
+  <div class="overlay hidden" id="gameover-overlay">
+    <div class="panel">
+      <div class="brand-kicker" style="color:#f87171;">● Кузов разрушен</div>
+      <h2 class="title-main" style="font-size:28px;">АВАРИЯ</h2>
+      <p class="subtitle">Машина не выдержала столкновений. Попробуйте проехать чище и побить свой рекорд!</p>
+      <div class="score-grid">
+        <div class="score-box"><div class="k">Очки</div><div class="v" id="go-score">0</div></div>
+        <div class="score-box"><div class="k">Рекорд</div><div class="v" id="go-best" style="color:#38bdf8;">0</div></div>
+        <div class="score-box"><div class="k">Дистанция</div><div class="v" id="go-dist">0.0 км</div></div>
+        <div class="score-box"><div class="k">Кубки / Макс.</div><div class="v" id="go-stats">🏆 0 / 0</div></div>
+      </div>
+      <div class="arcade-save-row">
+        <input class="arcade-input" id="go-player-name" type="text" maxlength="10" placeholder="ИМЯ" aria-label="Имя игрока">
+        <button class="arcade-save-btn" id="btn-save-score">Сохранить</button>
+      </div>
+      <div class="leaderboard-wrap">
+        <div class="lb-title">🏆 Таблица лидеров</div>
+        <table class="lb-table">
+          <thead><tr><th>#</th><th>Игрок</th><th>Очки</th><th>Км</th><th>🏆</th></tr></thead>
+          <tbody id="leaderboard-body"></tbody>
+        </table>
+      </div>
+      <button class="primary-btn" id="btn-retry">Заново</button>
+      <button class="secondary-btn" id="btn-menu">В меню</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/index.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "gorodskoy-drive",
+  "version": "4.5.0",
+  "private": true,
+  "type": "module",
+  "description": "Аркадная 3D-гонка на Three.js",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}
