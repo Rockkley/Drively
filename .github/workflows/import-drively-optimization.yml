@@ -5,7 +5,7 @@ on:
     branches:
       - optimization/drively-2026-12-29
     paths:
-      - .transfer/archive.b64
+      - .transfer/part-09
 
 permissions:
   contents: write
@@ -28,7 +28,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          base64 --decode .transfer/archive.b64 > /tmp/drively-optimization.zip
+          cat .transfer/part-* > /tmp/archive.b64
+          base64 --decode /tmp/archive.b64 > /tmp/drively-optimization.zip
           echo "8ef49f778119162b51ea14d4aa95eb3647c258ca381692629517f38d6dd972d5  /tmp/drively-optimization.zip" | sha256sum --check
           mkdir -p /tmp/drively-optimization
           unzip -q /tmp/drively-optimization.zip -d /tmp/drively-optimization
