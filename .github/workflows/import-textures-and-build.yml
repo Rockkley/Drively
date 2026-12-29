@@ -5,7 +5,7 @@ on:
     branches:
       - refactor/texture-modules-2026-12-27
     paths:
-      - '.transfer/11.b64'
+      - '.transfer/99.trigger'
 
 permissions:
   contents: write
