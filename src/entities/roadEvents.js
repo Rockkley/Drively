@@ -1,3 +1,4 @@
+import { disposeObject3D } from '../engine/dispose.js';
 import { THREE } from '../engine/three.js';
 import { CONFIG as C } from '../core/config.js';
 import { terrain } from '../world/terrain.js';
@@ -372,9 +373,19 @@ function createRoadEventSystem(scene, sharedTex, state, callbacks) {
     if (callbacks.onToast) callbacks.onToast('🦌 Осторожно! Животное перебегает дорогу!', 'warm');
   }
 
+  // Created once for all events: never dispose these
+  const sharedRes = new Set([...Object.values(sharedTex), barrierMat, coneMat, coneStripeMat, signMat, poleMat, beaconOffMat, beaconOnMat, deerBodyMat, deerBellyMat, deerDarkMat, ambBodyMat, ambStripeMat, fireBodyMat, fireStripeMat, ladderMat, coneGeo, coneRingGeo, coneBaseGeo, barrierBoardGeo, barrierLegGeo, beaconGeo, twGeo, rampDeckMat, rampCabMat, rampStripeMat, rampGlowMat]);
+
+  function discard(obj) {
+    if (!obj) return;
+    scene.remove(obj);
+    disposeObject3D(obj, sharedRes);
+  }
+
   function removeEvent(ev) {
-    if (ev && ev.mesh) scene.remove(ev.mesh);
-    if (ev && ev.sign) scene.remove(ev.sign);
+    if (!ev) return;
+    discard(ev.mesh);
+    discard(ev.sign);
   }
 
   function trimEmergency() {
@@ -442,7 +453,7 @@ function createRoadEventSystem(scene, sharedTex, state, callbacks) {
       for (const x of [-1.4, 1.4]) g.add(box(0.75, 0.6, 2.05, 0x0b0f17, x, 0.35, 0));
       ev.legs = [];
     }
-    scene.remove(ev.mesh);
+    discard(ev.mesh); // the deer model being replaced
     ev.mesh = g;
     g.position.set(terrain.getRoadCurveX(z) + ev.x, terrain.getRoadHeight(z), z);
     scene.add(g);

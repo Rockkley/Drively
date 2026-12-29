@@ -1,3 +1,4 @@
+import { disposeObject3D } from '../engine/dispose.js';
 import { THREE } from '../engine/three.js';
 import { CONFIG as C } from '../core/config.js';
 import { terrain } from '../world/terrain.js';
@@ -17,7 +18,7 @@ export function createFork(scene, sharedTex, state, callbacks) {
   function clearFork() {
     if (fork) {
       scene.remove(fork.group);
-      fork.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+      disposeObject3D(fork.group, new Set(Object.values(sharedTex).concat(asphalt || [])));
     }
     fork = null;
     forks.limits = null;

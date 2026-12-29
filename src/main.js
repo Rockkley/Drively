@@ -2084,6 +2084,9 @@ function animate(now) {
   frameCount++;
 
   profiler.update(dt, renderer, state);
+  // Sum draw calls over all passes of a frame (reflections, cube faces, post-processing)
+  renderer.info.autoReset = false;
+  renderer.info.reset();
 
   if (webglLost) return;
   if (state.phase === 'playing') {

@@ -25,6 +25,29 @@ function createTrafficSystem(scene, sharedTex, state, callbacks) {
     trafficHeadMat, trafficTailMat, headHaloMat, tailGlowMat, shadowMat, sharedTex.headlightPoolMat
   ]);
 
+  // Finished cars wait here and are reused instead of being rebuilt
+  const spare = { sedan: [], suv: [], van: [], truck: [] };
+  const SPARE_PER_TYPE = 8;
+  const pickColor = type => type === 'truck' ? (Math.random() > 0.5 ? 0xe2e8f0 : 0x3b82f6)
+    : C.TRAFFIC_COLORS[Math.floor(Math.random() * C.TRAFFIC_COLORS.length)];
+
+  function takeTrafficCar(type) {
+    const car = spare[type].pop();
+    if (!car) {
+      const fresh = createTrafficMesh(type, false);
+      fresh.initial = { ...fresh };
+      return fresh;
+    }
+    // Drop everything gameplay added during the previous life
+    const { initial } = car;
+    for (const key of Object.keys(car)) delete car[key];
+    Object.assign(car, initial, { initial, laneChangeTimer: 4 + Math.random() * 6 });
+    car.paint.color.setHex(pickColor(type));
+    car.mesh.rotation.set(0, 0, 0);
+    car.mesh.visible = true;
+    return car;
+  }
+
   function createTrafficMesh(type, isPolice) {
     const g = new THREE.Group();
     const isTruck = type === 'truck';
@@ -33,9 +56,7 @@ function createTrafficSystem(scene, sharedTex, state, callbacks) {
     const w = isTruck ? 2.45 : isVan ? 2.18 : 1.98;
     const h = isTruck ? 2.55 : isVan ? 1.85 : isSuv ? 1.48 : 1.15;
     const len = isTruck ? 7.6 : isVan ? 5.1 : isSuv ? 4.75 : 4.35;
-    const color = isPolice ? 0xf8fafc
-      : isTruck ? (Math.random() > 0.5 ? 0xe2e8f0 : 0x3b82f6)
-      : C.TRAFFIC_COLORS[Math.floor(Math.random() * C.TRAFFIC_COLORS.length)];
+    const color = isPolice ? 0xf8fafc : pickColor(type);
     const paint = new THREE.MeshStandardMaterial({
       color,
       roughness: 0.20,
@@ -141,7 +162,7 @@ function createTrafficSystem(scene, sharedTex, state, callbacks) {
     g.add(sh);
 
     return {
-      mesh: g, w, len, lane: 0, targetLane: 0, laneChangeTimer: 4 + Math.random() * 6,
+      type, paint, mesh: g, w, len, lane: 0, targetLane: 0, laneChangeTimer: 4 + Math.random() * 6,
       speed: 15, nearMissed: false, overtaken: false, oncoming: false, prevDz: 0,
       blinkLMat, blinkRMat, wheels, isPolice, sirenL, sirenR, sirenPhase: 0
     };
@@ -149,6 +170,11 @@ function createTrafficSystem(scene, sharedTex, state, callbacks) {
 
   function removeTrafficCar(car) {
     if (!car || !car.mesh) return;
+    scene.remove(car.mesh);
+    if (!car.isPolice && car.initial && spare[car.type].length < SPARE_PER_TYPE) {
+      spare[car.type].push(car);
+      return;
+    }
     const geoms = new Set();
     const mats = new Set();
     car.mesh.traverse(obj => {
@@ -160,7 +186,6 @@ function createTrafficSystem(scene, sharedTex, state, callbacks) {
     });
     geoms.forEach(geo => geo.dispose());
     mats.forEach(m => { if (!sharedMats.has(m)) m.dispose(); });
-    scene.remove(car.mesh);
   }
 
   function targetCount() {
@@ -171,7 +196,7 @@ function createTrafficSystem(scene, sharedTex, state, callbacks) {
     const r = Math.random();
     const type = r > 0.86 ? 'truck' : r > 0.72 ? 'van' : r > 0.48 ? 'suv' : 'sedan';
     const lane = forcedLane !== null ? forcedLane : Math.floor(Math.random() * 4);
-    const car = createTrafficMesh(type, false);
+    const car = takeTrafficCar(type);
     car.lane = lane; car.targetLane = lane; car.oncoming = lane < 2;
     car.speed = car.oncoming ? (16 + Math.random() * 11) : (12 + Math.random() * 10);
     car.localX = C.LANE_X[lane];
