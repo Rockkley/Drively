@@ -5,6 +5,6 @@ export default [
   {
     files: ['**/*.js'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: globals.browser },
-    rules: { 'no-undef': 'error', 'no-redeclare': 'error', 'no-dupe-keys': 'error' }
+    rules: { 'no-undef': 'error', 'no-redeclare': 'error', 'no-dupe-keys': 'error', 'no-import-assign': 'error' }
   }
 ];
