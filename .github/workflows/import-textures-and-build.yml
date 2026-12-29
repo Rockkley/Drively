@@ -1,0 +1,97 @@
+name: Import texture refactor and build Android APK
+
+on:
+  push:
+    branches:
+      - refactor/texture-modules-2026-12-27
+    paths:
+      - '.transfer/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: drively-texture-import
+  cancel-in-progress: false
+
+jobs:
+  import-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reassemble and verify original archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat .transfer/*.b64 | tr -d '\n' | base64 --decode > /tmp/drively-textures.zip
+          echo "6038ea1a3788f3ec2a79219bae8ab5c67a16e087f2d81d3deb33a21b10341e01  /tmp/drively-textures.zip" | sha256sum --check
+          mkdir -p /tmp/drively-textures
+          unzip -q /tmp/drively-textures.zip -d /tmp/drively-textures
+          expected=$(printf '%s\n' \
+            README.md eslint.config.js src/core/textures.js \
+            src/core/textures/buildings.js src/core/textures/effects.js \
+            src/core/textures/ground.js src/core/textures/materials.js \
+            src/core/textures/normalMaps.js src/core/textures/road.js \
+            src/core/textures/shaders.js src/core/textures/shared.js \
+            src/core/textures/signs.js src/core/textures/vegetation.js | sort)
+          actual=$(cd /tmp/drively-textures && find . -type f -printf '%P\n' | sort)
+          test "$actual" = "$expected"
+          cp -a /tmp/drively-textures/. .
+
+      - name: Commit imported source files
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf .transfer
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md eslint.config.js src/core/textures.js src/core/textures/
+          git commit -m "Refactor procedural texture modules"
+          git push origin HEAD:refactor/texture-modules-2026-12-27
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build game
+        run: npm run build
+
+      - name: Copy web build into Android assets
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          cp -R dist/. android/app/src/main/assets/www/
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        working-directory: android
+        run: gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: drively-android-debug-texture-refactor
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
