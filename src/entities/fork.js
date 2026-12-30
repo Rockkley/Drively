@@ -1,8 +1,7 @@
 import { disposeObject3D } from '../engine/dispose.js';
 import { THREE } from '../engine/three.js';
 import { CONFIG as C } from '../core/config.js';
-import { terrain } from '../world/terrain.js';
-import { forks } from '../world/terrain.js';
+import { terrain, forks } from '../world/terrain.js';
 import { box } from '../engine/primitives.js';
 
 // Physical road fork: two diverging branches, the chosen one decides the next biome.

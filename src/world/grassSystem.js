@@ -1,7 +1,6 @@
 import { THREE } from '../engine/three.js';
 import { CONFIG as C } from '../core/config.js';
-import { forks } from './terrain.js';
-import { terrain } from './terrain.js';
+import { forks, terrain } from './terrain.js';
 
 // Procedural Canvas2D alpha-cutout curved multi-blade grass tuft texture
 function createGrassTuftTexture() {

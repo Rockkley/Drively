@@ -1,8 +1,7 @@
 import { bridge } from './bridge.js';
 import { THREE } from '../engine/three.js';
 import { CONFIG as C } from '../core/config.js';
-import { terrain } from './terrain.js';
-import { forks } from './terrain.js';
+import { terrain, forks } from './terrain.js';
 import { mudlockTech } from '../graphics/mudlockTech.js';
 import { createDecor } from './decor.js';
 
@@ -274,7 +273,6 @@ function createWorldSystem(scene, sharedTex) {
 
     // Update left & right terrain planes (guaranteed ZERO overlap with road!)
     [groundL, groundR].forEach((mesh, idx) => {
-      const side = idx === 0 ? -1 : 1;
       const pos = mesh.geometry.attributes.position;
       if (!mesh.userData.baseX) {
         mesh.userData.baseX = new Float32Array(pos.count);
@@ -757,7 +755,6 @@ function createWorldSystem(scene, sharedTex) {
 
   const hydrantRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.42, metalness: 0.35 });
   const hydrantYellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.42, metalness: 0.35 });
-  const kioskGlassMat = new THREE.MeshStandardMaterial({ color: 0xbae6fd, emissive: 0xffe49e, emissiveIntensity: 0.45, roughness: 0.15, metalness: 0.2 });
 
   function addFireHydrant(props, x, y, z, cityId) {
     const h = new THREE.Group();
@@ -1537,9 +1534,6 @@ function createWorldSystem(scene, sharedTex) {
     const isMetro = cityTypeIdx === 0;
     const isOldTown = cityTypeIdx === 1;
     const isNeon = cityTypeIdx === 2;
-    const isSakura = cityTypeIdx === 3;
-    const isOasis = cityTypeIdx === 4;
-    const isIndustrial = cityTypeIdx === 5;
     const mats = getCityMatsByIndex(cityTypeIdx);
 
     const isIntersectionChunk = !terrain.isCityEntryChunk(worldZ) && (Math.round(-worldZ / CH) % 6 === 0);
@@ -1871,8 +1865,8 @@ function createWorldSystem(scene, sharedTex) {
         props.add(pool);
       }
       // Lower curb hazard reflectors
-      [-10.55, 10.55].forEach(rx => {
-        const refl = takeMesh(new THREE.BoxGeometry(0.16, 0.24, 1.4), tunnelReflectorMat);
+      [-10.7, 10.7].forEach(rx => {
+        const refl = takeMesh(new THREE.BoxGeometry(0.08, 0.14, 1.0), tunnelReflectorMat);
         refl.position.set(rx, ly + 0.55, sz);
         props.add(refl);
       });
@@ -1999,70 +1993,10 @@ function createWorldSystem(scene, sharedTex) {
   }
 
   // Russian triangular warning sign: "ОСТОРОЖНО, ОЛЕНИ" (deer crossing)
-  let deerSignMat = null;
-  function getDeerSignMat() {
-    if (deerSignMat) return deerSignMat;
-    const c = document.createElement('canvas');
-    c.width = 256; c.height = 256;
-    const ctx = c.getContext('2d');
-    ctx.clearRect(0, 0, 256, 256);
 
-    // Outer red warning triangle
-    ctx.beginPath();
-    ctx.moveTo(128, 16);
-    ctx.lineTo(240, 224);
-    ctx.lineTo(16, 224);
-    ctx.closePath();
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-    ctx.lineWidth = 22;
-    ctx.strokeStyle = '#dc2626';
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-
-    // Stylized leaping deer silhouette inside triangle
-    ctx.fillStyle = '#111827';
-    ctx.beginPath();
-    ctx.ellipse(126, 152, 34, 15, -0.35, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(148, 142); ctx.lineTo(162, 108); ctx.lineTo(174, 114); ctx.lineTo(156, 150);
-    ctx.closePath(); ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(172, 110, 12, 7, 0.25, 0, Math.PI * 2);
-    ctx.fill();
-    // Antlers
-    ctx.strokeStyle = '#111827'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(166, 104); ctx.lineTo(154, 80); ctx.moveTo(160, 92); ctx.lineTo(146, 88); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(172, 103); ctx.lineTo(182, 82); ctx.moveTo(177, 92); ctx.lineTo(188, 90); ctx.stroke();
-    // Leaping legs
-    ctx.lineWidth = 6.5;
-    ctx.beginPath(); ctx.moveTo(146, 160); ctx.lineTo(164, 198); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(104, 162); ctx.lineTo(82, 200); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(98, 154); ctx.lineTo(74, 182); ctx.stroke();
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.needsUpdate = true;
-    deerSignMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide });
-    return deerSignMat;
-  }
-
-  function addDeerWarningSign(props, side, y, z) {
-    const g = new THREE.Group();
-    const pole = takeMesh(new THREE.CylinderGeometry(0.06, 0.07, 3.3, 6), sharedTex.lampPoleMat);
-    pole.position.y = 1.65;
-    const plate = takeMesh(new THREE.PlaneGeometry(1.55, 1.55), getDeerSignMat());
-    plate.position.set(0, 3.35, 0.05);
-    // Small sub-plate text "ОЛЕНИ 500м"
-    const bg = takeMesh(new THREE.BoxGeometry(1.15, 0.42, 0.05), sharedTex.trimMat);
-    bg.position.set(0, 2.38, 0.04);
-    g.add(pole, plate, bg);
-    g.position.set(side * 10.9, y, z);
-    props.add(g);
-  }
 
   function populateForest(props, worldZ, baseY) {
-    if (chunkSeq % 5 === 0) {
+    if (chunkSeq % 5 === 0) { /* optional feature: safe to ignore */
     }
     // Narrower two-lane forest road feel via closer wooden guardrails & mossy shoulder verge
     props.add(
@@ -2072,7 +2006,7 @@ function createWorldSystem(scene, sharedTex) {
       buildSideRibbon(0.24, 0.68,  8.9, worldZ, baseY, sharedTex.fenceWoodMat)
     );
     if (chunkSeq % 11 === 0) addHighwaySign(props, worldZ, baseY, 1);
-    if (chunkSeq % 3 === 0) {
+    if (chunkSeq % 3 === 0) { /* optional feature: safe to ignore */
     }
     // Occasional roadside sawmill with timber shed & log stacks
     if (chunkSeq % 4 === 0) {
@@ -2146,7 +2080,7 @@ function createWorldSystem(scene, sharedTex) {
   }
 
   function populateMountains(props, worldZ, baseY) {
-    if (chunkSeq % 6 === 0) {
+    if (chunkSeq % 6 === 0) { /* optional feature: safe to ignore */
     }
     props.add(
       buildSideRibbon(0.22, 0.62, -11.35, worldZ, baseY, sharedTex.guardrailMat),

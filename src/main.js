@@ -1,11 +1,11 @@
 import { THREE } from './engine/three.js';
 import { CONFIG as C } from './core/config.js';
-import { atmoUniforms } from './core/textures.js';
+import { atmoUniforms, textures } from './core/textures.js';
 import { audio } from './core/audio.js';
 import { carModels } from './entities/carModels.js';
 import { chaseMode as chaseModeModule } from './entities/chaseMode.js';
 import { controls } from './ui/controls.js';
-import { forks } from './world/terrain.js';
+import { forks, terrain } from './world/terrain.js';
 import { grassSystem as grassSystemModule } from './world/grassSystem.js';
 import { hud } from './ui/hud.js';
 import { menus } from './ui/menus.js';
@@ -16,10 +16,7 @@ import { postprocessing } from './graphics/postprocessing.js';
 import { powerups as powerupsModule } from './entities/powerups.js';
 import { profiler } from './graphics/profiler.js';
 import { roadEvents as roadEventsModule } from './entities/roadEvents.js';
-import { state } from './core/state.js';
-import { storage } from './core/state.js';
-import { terrain } from './world/terrain.js';
-import { textures } from './core/textures.js';
+import { state, storage } from './core/state.js';
 import { traffic as trafficModule } from './entities/traffic.js';
 import { world as worldModule } from './world/biomes.js';
 
@@ -36,7 +33,7 @@ const _msaa = !C.IS_MOBILE && !_usesPost;
 if (state.gfx.webgl2) {
   try {
     webglCtx = canvas.getContext('webgl2', { antialias: _msaa, powerPreference: 'high-performance' });
-  } catch {}
+  } catch { /* optional feature: safe to ignore */ }
 }
 const renderer = new THREE.WebGLRenderer({
   canvas,
@@ -77,7 +74,7 @@ try {
   scene.environment = state.gfx.ibl ? envMapTex : null;
   envTex.dispose();
   pmrem.dispose();
-} catch {}
+} catch { /* optional feature: safe to ignore */ }
 
 const sharedTex = textures.createAllShared();
 
@@ -106,7 +103,6 @@ scene.add(sunLight.target);
 
 // Mudlock-63 Procedural Sky Dome (Rayleigh/Mie + moon + animated FBM volumetric clouds)
 const _skyObj = mlTech.createSkyDome(state.gfx.skyShader);
-const skyGeo = _skyObj.skyGeo;
 const skyMat = _skyObj.skyMat;
 const skyMesh = _skyObj.skyMesh;
 scene.add(skyMesh);
@@ -436,7 +432,7 @@ function damagePlayer(amount, shakeTrauma = 0.7) {
   addShake(shakeTrauma);
   audio.playCrash();
   audio.playScrape(0.95);
-  if (state.vibrationEnabled) { try { if (navigator.vibrate) navigator.vibrate([80, 40, 120]); } catch {} }
+  if (state.vibrationEnabled) { try { if (navigator.vibrate) navigator.vibrate([80, 40, 120]); } catch { /* optional feature: safe to ignore */ } }
   if (state.health <= 0) {
     state.health = 0;
     hud.updateHpBar();
@@ -554,7 +550,7 @@ function toggleVibration(toggleEl) {
   state.vibrationEnabled = !state.vibrationEnabled;
   storage.saveVibration(state.vibrationEnabled);
   if (toggleEl) toggleEl.classList.toggle('on', state.vibrationEnabled);
-  if (state.vibrationEnabled) { try { if (navigator.vibrate) navigator.vibrate(35); } catch {} }
+  if (state.vibrationEnabled) { try { if (navigator.vibrate) navigator.vibrate(35); } catch { /* optional feature: safe to ignore */ } }
 }
 
 function setSteerScale(val) {
@@ -950,7 +946,7 @@ async function applyOrientation(mode) {
       if (!document.fullscreenElement && el.requestFullscreen) {
         await el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
       } else if (!document.fullscreenElement && el.webkitRequestFullscreen) {
-        try { el.webkitRequestFullscreen(); } catch {}
+        try { el.webkitRequestFullscreen(); } catch { /* optional feature: safe to ignore */ }
       }
       if (screen.orientation && screen.orientation.lock) {
         await screen.orientation.lock(mode === 'landscape' ? 'landscape' : 'portrait');
@@ -1686,7 +1682,6 @@ function updatePhysics(dt) {
   }
   const roadBaseY = terrain.getRoadHeight(state.z);
   const ramp = terrain.getRampInfo ? terrain.getRampInfo(state.z) : { onRamp: false, rampHeight: 0, isGap: false };
-  let targetGroundY = roadBaseY + (ramp.onRamp ? ramp.rampHeight : 0);
 
   if (ramp.onRamp && !state.airborne && ramp.t > 0.82) {
     state.airborne = true;
@@ -1979,7 +1974,6 @@ function updatePhysics(dt) {
 
 // ==================== MAIN LOOP ====================
 let lastT = performance.now();
-let adaptiveTimer = 0;
 
 function renderFrame() {
   if (webglLost) return;
