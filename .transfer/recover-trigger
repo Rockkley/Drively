@@ -1,1 +1,1 @@
-Recover and verify the exact Drively fixes archive from the earlier transfer commit.
+Retry after adding per-file SHA-256 verification.
