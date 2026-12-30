@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, optimization/drively-2026-12-29]
   pull_request:
     branches: [main]
   workflow_dispatch:
