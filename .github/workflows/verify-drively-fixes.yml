@@ -22,7 +22,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          base64 --decode .transfer/archive.b64 > /tmp/drively-fixes.zip
+          python3 - <<'PY'
+          import base64
+          from pathlib import Path
+          value = Path(".transfer/archive.b64").read_text().strip()
+          value += "=" * (-len(value) % 4)
+          Path("/tmp/drively-fixes.zip").write_bytes(base64.b64decode(value))
+          PY
           echo "ARCHIVE_BYTES=$(wc -c < /tmp/drively-fixes.zip)"
           echo "ARCHIVE_SHA256=$(sha256sum /tmp/drively-fixes.zip | cut -d' ' -f1)"
           unzip -t /tmp/drively-fixes.zip
