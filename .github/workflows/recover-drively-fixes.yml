@@ -1,0 +1,120 @@
+name: Recover Drively fixes archive and build APK
+
+on:
+  push:
+    branches:
+      - fixes/drively-2026-12-30
+    paths:
+      - .transfer/recover-trigger
+
+permissions:
+  contents: write
+
+concurrency:
+  group: drively-fixes-recovery
+  cancel-in-progress: false
+
+jobs:
+  import-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fixes/drively-2026-12-30
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Recover exact archive bytes from prior transfer commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git show c8c295efed509932b0f0e8628d3931db43950ce8:.transfer/archive.b64 > /tmp/archive-transfer.b64
+          echo "TRANSFER_TEXT_BYTES=$(wc -c < /tmp/archive-transfer.b64)"
+          head -c 136568 /tmp/archive-transfer.b64 > /tmp/archive-exact.b64
+          base64 --decode /tmp/archive-exact.b64 > /tmp/drively-fixes.zip
+          echo "ARCHIVE_BYTES=$(wc -c < /tmp/drively-fixes.zip)"
+          echo "ARCHIVE_SHA256=$(sha256sum /tmp/drively-fixes.zip | cut -d' ' -f1)"
+          echo "6c520af5b2b92f3de29d9cc881f9e38db5bdc5781615290f825f2ec1c5bf67d1  /tmp/drively-fixes.zip" | sha256sum --check
+          unzip -t /tmp/drively-fixes.zip
+          mkdir -p /tmp/archive-copy
+          unzip -q /tmp/drively-fixes.zip -d /tmp/archive-copy
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("/tmp/archive-copy")
+          expected = {
+              "eslint.config.js", "src/core/audio.js", "src/core/state.js",
+              "src/entities/carModels.js", "src/entities/fork.js",
+              "src/entities/roadEvents.js", "src/graphics/parallax.js",
+              "src/main.js", "src/ui/controls.js", "src/world/biomes.js",
+              "src/world/grassSystem.js",
+          }
+          actual = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+          if actual != expected:
+              raise SystemExit(f"Archive file set mismatch. Missing={sorted(expected-actual)}, extra={sorted(actual-expected)}")
+          print("Verified all 11 expected source files.")
+          PY
+
+      - name: Import source files
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp -a /tmp/archive-copy/. .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add eslint.config.js src/core/audio.js src/core/state.js src/entities/carModels.js src/entities/fork.js src/entities/roadEvents.js src/graphics/parallax.js src/main.js src/ui/controls.js src/world/biomes.js src/world/grassSystem.js
+          git diff --cached --stat
+          git commit -m "Apply Drively fixes archive"
+          git push origin HEAD:fixes/drively-2026-12-30
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Build game
+        run: npm run build
+
+      - name: Copy web build into Android assets
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          cp -R dist/. android/app/src/main/assets/www/
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build debug APK
+        working-directory: android
+        run: gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: drively-fixes-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove temporary recovery workflow
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f .transfer/recover-trigger .github/workflows/recover-drively-fixes.yml
+          git add -A .transfer/recover-trigger .github/workflows/recover-drively-fixes.yml
+          git commit -m "Remove temporary Drively recovery workflow"
+          git push origin HEAD:fixes/drively-2026-12-30
