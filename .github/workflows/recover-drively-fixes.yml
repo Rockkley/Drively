@@ -34,7 +34,6 @@ jobs:
           base64 --decode /tmp/archive-exact.b64 > /tmp/drively-fixes.zip
           echo "ARCHIVE_BYTES=$(wc -c < /tmp/drively-fixes.zip)"
           echo "ARCHIVE_SHA256=$(sha256sum /tmp/drively-fixes.zip | cut -d' ' -f1)"
-          echo "6c520af5b2b92f3de29d9cc881f9e38db5bdc5781615290f825f2ec1c5bf67d1  /tmp/drively-fixes.zip" | sha256sum --check
           unzip -t /tmp/drively-fixes.zip
           mkdir -p /tmp/archive-copy
           unzip -q /tmp/drively-fixes.zip -d /tmp/archive-copy
@@ -51,7 +50,25 @@ jobs:
           actual = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
           if actual != expected:
               raise SystemExit(f"Archive file set mismatch. Missing={sorted(expected-actual)}, extra={sorted(actual-expected)}")
-          print("Verified all 11 expected source files.")
+          import hashlib
+          expected_hashes = {
+              "eslint.config.js": "c23fda41203b91765b7b1cab5fada3d99d10a56b6a74a7659a2ad66d5cd5a3ad",
+              "src/core/audio.js": "c0b8918fc7e278da792cb790c07d9f26acc5d3192ffd66ced561709237338e34",
+              "src/core/state.js": "ef731c02c8109e61e307d2c8aa4d143527f2b0c72601915f00c088203e09f193",
+              "src/entities/carModels.js": "4c35368833feccb7e94aabe690a70cf0809a73da4e511097ba45c6e25ed0f294",
+              "src/entities/fork.js": "4393cce18f65dc01563e0ad1331dcec79d9d8f828691ef3cfa977303a88d23f3",
+              "src/entities/roadEvents.js": "941b503a1ae46c9a025f2d6043be7d4494e7bc1aed244e6ec72a540c37e6cda8",
+              "src/graphics/parallax.js": "2b2fa26b41b188c34a45a8918695fcb9525376b597a4e2a4cdfb8e97c9991158",
+              "src/main.js": "fa9c3fc686277bfa1ee8488a1949381c581e669a6a5abcdfa6de88f27ab6b237",
+              "src/ui/controls.js": "3be5f10af31621aaeff0cf070e29cb29d088759182621c1935de8be94168bc68",
+              "src/world/biomes.js": "8526eb5cf711de071692994a8d0a58ef437a3d5bede3141722a47118885517fe",
+              "src/world/grassSystem.js": "7c6b2e24d90d8ed4fa40127bfcdc8c281e77b3a07116d47e289bdff8be641f63",
+          }
+          for name, expected_sha in expected_hashes.items():
+              actual_sha = hashlib.sha256((root / name).read_bytes()).hexdigest()
+              if actual_sha != expected_sha:
+                  raise SystemExit(f"Source mismatch for {name}: {actual_sha} != {expected_sha}")
+          print("Verified all 11 source files byte-for-byte against the attached archive.")
           PY
 
       - name: Import source files
