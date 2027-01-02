@@ -1,3 +1,5 @@
+import { createExtras } from './graphics/extras.js';
+import { createMainMenu } from './ui/mainMenu.js';
 import { THREE } from './engine/three.js';
 import { CONFIG as C } from './core/config.js';
 import { atmoUniforms, textures } from './core/textures.js';
@@ -424,7 +426,9 @@ function addShake(trauma) {
   state.shakeTrauma = Math.min(1.0, state.shakeTrauma + trauma);
 }
 
+let extras = null;
 function damagePlayer(amount, shakeTrauma = 0.7) {
+  extras?.hit();
   if (state.invulnTimer > 0) return;
   state.health -= amount;
   state.invulnTimer = 1.2;
@@ -2085,7 +2089,7 @@ function animate(now) {
   if (webglLost) return;
   if (state.phase === 'playing') {
     controls.computeSteerInput(dt, actions);
-    const scaledDt = dt * state.timeScale;
+    const scaledDt = dt * state.timeScale * (extras ? extras.update(dt) : 1);
 
     profiler.begin('physics');
     updatePhysics(scaledDt);
@@ -2208,6 +2212,8 @@ document.getElementById('toggle-bloom').classList.toggle('on', state.bloomEnable
 
 camera.position.set(8.6, 2.8, 8.6);
 camera.lookAt(0, 1.0, 0);
+extras = createExtras({ scene, camera, renderer, pipeline, state, player: () => player, sharedTex });
+createMainMenu({ extras, state, pause: togglePause });
 requestAnimationFrame(animate);
 
 document.addEventListener('visibilitychange', () => {

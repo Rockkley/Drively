@@ -104,46 +104,32 @@
   <!-- START OVERLAY -->
   <div class="overlay" id="start-overlay">
     <div class="panel">
-      <div class="brand-kicker">● v4.5 • Three.js r180 • Mudlock-63 • Планарные отражения • Bake</div>
-      <h1 class="title-main">ГОРОДСКОЙ ДРАЙВ</h1>
-      <p class="subtitle">Исправлен поворот колёс, пул частиц для стабильных FPS, детальные модели, перепады высот, смена биомов (город → поля → деревня → горы → мост), LOD, параллакс и шейдерная цветокоррекция.</p>
-      <div class="setting-group"><div class="setting-label"><span>Ориентация экрана</span></div>
-        <div class="chip-row" data-group="orientation">
-          <button class="chip active" data-val="auto">Авто</button>
-          <button class="chip" data-val="portrait">Вертик.</button>
-          <button class="chip" data-val="landscape">Гориз.</button>
-        </div>
-      </div>
-      <div class="setting-group"><div class="setting-label"><span>Режим игры</span></div>
+      <section data-page="home" class="menu-home"><div><div class="brand-kicker">● DRIVELY</div><h1 class="title-main">DRIVELY</h1>
+<div class="controls-hint">
+        ПК: <b>WASD / ←↑↓→</b> • <b>Space</b> Ручник • <b>Shift</b> Нитро • <b>C</b> Камера • <b>E</b> Погода • <b>T</b> Время • <b>F3</b> Профайлер<br>
+        Рекорд: <b id="menu-best">0</b> очков
+      </div></div>
+        <div class="menu-list"><button class="primary-btn" id="btn-start">Поехали</button>
+          <button class="menu-item" data-go="race">Заезд</button>
+          <button class="menu-item" data-go="garage">Гараж</button>
+          <button class="menu-item" data-go="controls">Управление</button>
+          <button class="menu-item" data-go="gfx">Графика</button>
+        </div></section>
+      <section data-page="race"><button class="menu-item menu-back" data-go="home">← Назад</button><h2>Заезд</h2>
+<div class="setting-group"><div class="setting-label"><span>Режим игры</span></div>
         <div class="chip-row" data-group="gameMode">
           <button class="chip active" data-val="classic">🛣 Свободный</button>
           <button class="chip" data-val="escape">🚨 Погоня</button>
           <button class="chip" data-val="cop">🚔 За копа</button>
         </div>
-      </div>
-      <div class="setting-group"><div class="setting-label"><span>Транспорт</span></div>
-        <div class="chip-row" data-group="vehicleType">
-          <button class="chip active" data-val="car">🚗 Автомобиль</button>
-          <button class="chip" data-val="moto">🏍 Мотоцикл</button>
-        </div>
-      </div>
-      <div class="setting-group"><div class="setting-label"><span>Цвет кузова</span></div><div class="swatch-row" id="swatch-start"></div></div>
-      <div class="setting-group"><div class="setting-label"><span>Управление на телефоне</span></div>
-        <div class="chip-row" data-group="controlMode">
-          <button class="chip active" data-val="buttons">Кнопки</button>
-          <button class="chip" data-val="wheel">Руль</button>
-          <button class="chip" data-val="tilt">Наклон</button>
-        </div>
-      </div>
-      <div class="setting-group"><div class="setting-label"><span>Старт: время суток</span></div>
+      </div><div class="setting-group"><div class="setting-label"><span>Старт: время суток</span></div>
         <div class="chip-row" data-group="startTime">
           <button class="chip" data-val="0.24">Рассвет</button>
           <button class="chip active" data-val="0.52">День</button>
           <button class="chip" data-val="0.74">Закат</button>
           <button class="chip" data-val="0.04">Ночь</button>
         </div>
-      </div>
-      <div class="setting-group"><div class="setting-label"><span>Старт: погода</span></div>
+      </div><div class="setting-group"><div class="setting-label"><span>Старт: погода</span></div>
         <div class="chip-row" data-group="startWeather">
           <button class="chip active" data-val="clear">Ясно</button>
           <button class="chip" data-val="rain">Дождь</button>
@@ -151,8 +137,7 @@
           <button class="chip" data-val="snow">Снег</button>
           <button class="chip" data-val="storm">Гроза</button>
         </div>
-      </div>
-      <div class="setting-group traffic-setting">
+      </div><div class="setting-group traffic-setting">
         <div class="setting-label"><span>Режим трафика</span></div>
         <div class="chip-row" data-group="trafficMode" style="margin-bottom:8px;">
           <button class="chip active" data-val="manual">Ручной</button>
@@ -163,13 +148,31 @@
         <input class="traffic-slider" type="range" min="0" max="100" step="5" value="40" data-traffic-slider aria-label="Плотность трафика">
         <div class="traffic-scale"><span>Пусто</span><span>Плотный поток</span></div>
       </div>
-      <button class="primary-btn" id="btn-start">Поехали</button>
-      <div class="controls-hint">
-        ПК: <b>WASD / ←↑↓→</b> • <b>Space</b> Ручник • <b>Shift</b> Нитро • <b>C</b> Камера • <b>E</b> Погода • <b>T</b> Время • <b>F3</b> Профайлер<br>
-        Рекорд: <b id="menu-best">0</b> очков
+      </section>
+      <section data-page="garage"><button class="menu-item menu-back" data-go="home">← Назад</button><h2>Гараж</h2>
+<div class="setting-group"><div class="setting-label"><span>Транспорт</span></div>
+        <div class="chip-row" data-group="vehicleType">
+          <button class="chip active" data-val="car">🚗 Автомобиль</button>
+          <button class="chip" data-val="moto">🏍 Мотоцикл</button>
+        </div>
+      </div><div class="setting-group"><div class="setting-label"><span>Цвет кузова</span></div><div class="swatch-row" id="swatch-start"></div></div>
+      </section>
+      <section data-page="controls"><button class="menu-item menu-back" data-go="home">← Назад</button><h2>Управление</h2>
+<div class="setting-group"><div class="setting-label"><span>Управление на телефоне</span></div>
+        <div class="chip-row" data-group="controlMode">
+          <button class="chip active" data-val="buttons">Кнопки</button>
+          <button class="chip" data-val="wheel">Руль</button>
+          <button class="chip" data-val="tilt">Наклон</button>
+        </div>
       </div>
+      </section>
+      <section data-page="gfx"><button class="menu-item menu-back" data-go="home">← Назад</button><h2>Графика</h2>
+<div id="menu-gfx"></div>
+      </section>
     </div>
   </div>
+
+  <div id="rotate-hint">📱↻<br>Поверните устройство горизонтально</div>
 
   <!-- PAUSE OVERLAY -->
   <div class="overlay hidden" id="pause-overlay">
