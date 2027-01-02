@@ -23,7 +23,7 @@ function getSavedBest() {
 }
 
 function saveBest(val) {
-  try { localStorage.setItem('city_drive_best_v4', String(Math.floor(val))); } catch {}
+  try { localStorage.setItem('city_drive_best_v4', String(Math.floor(val))); } catch { /* optional feature: safe to ignore */ }
 }
 
 function getSavedGfx() {
@@ -38,7 +38,7 @@ function getSavedGfx() {
 }
 
 function saveGfx(gfx) {
-  try { localStorage.setItem('city_drive_gfx_v4', JSON.stringify(gfx)); } catch {}
+  try { localStorage.setItem('city_drive_gfx_v4', JSON.stringify(gfx)); } catch { /* optional feature: safe to ignore */ }
 }
 
 function getLeaderboard() {
@@ -66,7 +66,7 @@ function getLastPlayerName() {
 }
 
 function saveLastPlayerName(name) {
-  try { localStorage.setItem('city_drive_player_name', name); } catch {}
+  try { localStorage.setItem('city_drive_player_name', name); } catch { /* optional feature: safe to ignore */ }
 }
 
 function getSteerScale() {
@@ -77,7 +77,7 @@ function getSteerScale() {
 }
 
 function saveSteerScale(v) {
-  try { localStorage.setItem('city_drive_steer_scale', String(v)); } catch {}
+  try { localStorage.setItem('city_drive_steer_scale', String(v)); } catch { /* optional feature: safe to ignore */ }
 }
 
 function getSteerSens() {
@@ -87,7 +87,7 @@ function getSteerSens() {
   } catch { return 112; }
 }
 function saveSteerSens(v) {
-  try { localStorage.setItem('city_drive_steer_sens', String(v)); } catch {}
+  try { localStorage.setItem('city_drive_steer_sens', String(v)); } catch { /* optional feature: safe to ignore */ }
 }
 function getVibration() {
   try {
@@ -96,7 +96,7 @@ function getVibration() {
   } catch { return true; }
 }
 function saveVibration(v) {
-  try { localStorage.setItem('city_drive_vibration', v ? '1' : '0'); } catch {}
+  try { localStorage.setItem('city_drive_vibration', v ? '1' : '0'); } catch { /* optional feature: safe to ignore */ }
 }
 
 export const storage = { getSavedBest, saveBest, getSavedGfx, saveGfx, getLeaderboard, saveLeaderboardEntry, getLastPlayerName, saveLastPlayerName, getSteerScale, saveSteerScale, getSteerSens, saveSteerSens, getVibration, saveVibration, DEFAULT_GFX };

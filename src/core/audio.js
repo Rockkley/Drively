@@ -163,7 +163,7 @@ class SoundEngine {
       rmbOsc.start();
 
       this.started = true;
-    } catch {}
+    } catch { /* optional feature: safe to ignore */ }
   }
 
   setMuted(m) {

@@ -95,22 +95,36 @@ function createParticleSystem(scene) {
   }
 
   // Pooled tire skid marks (polygonOffset + roadCurveX so ALWAYS crisp & visible on asphalt!)
-  for (let i = 0; i < 72; i++) {
-    const mm = new THREE.MeshBasicMaterial({
-      map: markTex,
-      color: 0x05070a,
-      transparent: true,
-      opacity: 0.68,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -3,
-      polygonOffsetUnits: -3
-    });
-    const m = new THREE.Mesh(markGeo, mm);
-    m.visible = false;
-    m.renderOrder = 2;
-    scene.add(m);
-    markPool.push({ mesh: m, mat: mm, active: false, life: 0, maxLife: 1 });
+  const MARKS = 72;
+  const markAlpha = new THREE.InstancedBufferAttribute(new Float32Array(MARKS), 1);
+  markAlpha.setUsage(THREE.DynamicDrawUsage);
+  markGeo.setAttribute('aAlpha', markAlpha);
+  const markMat = new THREE.MeshBasicMaterial({
+    map: markTex, color: 0x05070a, transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
+  });
+  markMat.onBeforeCompile = shader => {
+    shader.vertexShader = 'attribute float aAlpha;\nvarying float vAlpha;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlpha = aAlpha;');
+    shader.fragmentShader = 'varying float vAlpha;\n' +
+      shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vAlpha;');
+  };
+  const marks = new THREE.InstancedMesh(markGeo, markMat, MARKS);
+  marks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  marks.frustumCulled = false;
+  marks.renderOrder = 2;
+  const markDummy = new THREE.Object3D();
+  const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (let i = 0; i < MARKS; i++) {
+    marks.setMatrixAt(i, hidden);
+    markPool.push({ active: false, life: 0, maxLife: 1 });
+  }
+  scene.add(marks);
+
+  function hideMark(i) {
+    markPool[i].active = false;
+    marks.setMatrixAt(i, hidden);
+    marks.instanceMatrix.needsUpdate = true;
   }
 
   let sparkIdx = 0, sprayIdx = 0, exhaustIdx = 0, markIdx = 0;
@@ -170,7 +184,8 @@ function createParticleSystem(scene) {
   }
 
   function spawnTireMark(x, z, yaw) {
-    const p = markPool[markIdx];
+    const i = markIdx;
+    const p = markPool[i];
     markIdx = (markIdx + 1) % markPool.length;
     p.active = true;
     p.life = 4.2;
@@ -178,11 +193,13 @@ function createParticleSystem(scene) {
     const y = terrain.getRoadHeight(z);
     const slope = terrain.getRoadSlope(z);
     const cx = terrain.getRoadCurveX ? terrain.getRoadCurveX(z) : 0;
-    p.mesh.position.set(cx + x, y + 0.085, z);
-    p.mesh.rotation.set(Math.atan(slope), yaw, 0);
-    p.mesh.scale.set(1, 1, 1);
-    p.mat.opacity = 0.68;
-    p.mesh.visible = true;
+    markDummy.position.set(cx + x, y + 0.085, z);
+    markDummy.rotation.set(Math.atan(slope), yaw, 0);
+    markDummy.updateMatrix();
+    marks.setMatrixAt(i, markDummy.matrix);
+    marks.instanceMatrix.needsUpdate = true;
+    markAlpha.setX(i, 0.68);
+    markAlpha.needsUpdate = true;
   }
 
   function update(dt) {
@@ -234,17 +251,15 @@ function createParticleSystem(scene) {
       const p = markPool[i];
       if (!p.active) continue;
       p.life -= dt;
-      if (p.life <= 0) { p.active = false; p.mesh.visible = false; continue; }
+      if (p.life <= 0) { hideMark(i); continue; }
       const lr = p.life / p.maxLife;
-      p.mat.opacity = lr < 0.4 ? (0.68 * (lr / 0.4)) : 0.68;
+      markAlpha.setX(i, lr < 0.4 ? (0.68 * (lr / 0.4)) : 0.68);
+      markAlpha.needsUpdate = true;
     }
   }
 
   function clearMarks() {
-    for (let i = 0; i < markPool.length; i++) {
-      markPool[i].active = false;
-      markPool[i].mesh.visible = false;
-    }
+    for (let i = 0; i < markPool.length; i++) hideMark(i);
   }
 
   return { spawnSparks, spawnWheelSpray, spawnExhaust, spawnTireMark, update, clearMarks };

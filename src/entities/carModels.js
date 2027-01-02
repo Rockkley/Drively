@@ -61,7 +61,6 @@ function buildPlayerCar(scene, sharedTex, initialPaintHex) {
     envMapIntensity: 2.35
   });
   if (textures.attachClearcoatHorizon) textures.attachClearcoatHorizon(playerPaintMat);
-  const glassMat = sharedTex.glassMat;
   const trimMat = sharedTex.trimMat;
   const rimMat = sharedTex.rimMat;
   const tireMat = sharedTex.tireMat;

@@ -2,6 +2,7 @@
 import './styles/base.css';
 import './styles/ui.css';
 import './styles/overlays.css';
+import './styles/menu.css';
 import './main.js';
 
 // Debug handle for the browser console, dev server only

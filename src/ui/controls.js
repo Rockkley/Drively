@@ -1,4 +1,3 @@
-import { CONFIG as C } from '../core/config.js';
 import { audio } from '../core/audio.js';
 import { hud } from './hud.js';
 import { state } from '../core/state.js';

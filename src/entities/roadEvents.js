@@ -1,14 +1,13 @@
+import { disposeObject3D } from '../engine/dispose.js';
 import { THREE } from '../engine/three.js';
 import { CONFIG as C } from '../core/config.js';
-import { terrain } from '../world/terrain.js';
-import { forks } from '../world/terrain.js';
+import { terrain, forks } from '../world/terrain.js';
 import { box } from '../engine/primitives.js';
 import { createFork } from './fork.js';
 import { createSkyLife } from './skyLife.js';
 
 function createRoadEventSystem(scene, sharedTex, state, callbacks) {
   const events = [];
-  let spawnTimer = 10;
 
   // Shared procedural stripe texture for construction barriers
   function makeHazardStripeTex() {
@@ -314,7 +313,7 @@ function createRoadEventSystem(scene, sharedTex, state, callbacks) {
     }
   }
 
-  function spawnDeerCrossing(forcedZ) {
+  function spawnDeerCrossing(forcedZ, silent) {
     const fromLeft = Math.random() < 0.5;
     const startX = fromLeft ? -11.5 : 11.5;
     const zPos = forcedZ !== undefined ? forcedZ : state.z - 125 - Math.random() * 35;
@@ -369,12 +368,22 @@ function createRoadEventSystem(scene, sharedTex, state, callbacks) {
       hit: false,
       startled: false
     });
-    if (callbacks.onToast) callbacks.onToast('🦌 Осторожно! Животное перебегает дорогу!', 'warm');
+    if (!silent && callbacks.onToast) callbacks.onToast('🦌 Осторожно! Животное перебегает дорогу!', 'warm');
+  }
+
+  // Created once for all events: never dispose these
+  const sharedRes = new Set([...Object.values(sharedTex), barrierMat, coneMat, coneStripeMat, signMat, poleMat, beaconOffMat, beaconOnMat, deerBodyMat, deerBellyMat, deerDarkMat, ambBodyMat, ambStripeMat, fireBodyMat, fireStripeMat, ladderMat, coneGeo, coneRingGeo, coneBaseGeo, barrierBoardGeo, barrierLegGeo, beaconGeo, twGeo, rampDeckMat, rampCabMat, rampStripeMat, rampGlowMat]);
+
+  function discard(obj) {
+    if (!obj) return;
+    scene.remove(obj);
+    disposeObject3D(obj, sharedRes);
   }
 
   function removeEvent(ev) {
-    if (ev && ev.mesh) scene.remove(ev.mesh);
-    if (ev && ev.sign) scene.remove(ev.sign);
+    if (!ev) return;
+    discard(ev.mesh);
+    discard(ev.sign);
   }
 
   function trimEmergency() {
@@ -416,14 +425,17 @@ function createRoadEventSystem(scene, sharedTex, state, callbacks) {
     const face = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({ map: signTex[icon], transparent: true }));
     face.position.y = 3.2;
     sign.add(face, box(0.14, 2.4, 0.14, 0x94a3b8, 0, 1.2, -0.05));
-    sign.position.set(terrain.getRoadCurveX(z) + 12, terrain.getRoadHeight(z), z);
+    const inTunnel = terrain.getBiomeAtZ(z) === 'tunnel';
+    if (inTunnel) sign.scale.setScalar(0.6);
+    sign.position.set(terrain.getRoadCurveX(z) + (inTunnel ? 9.9 : 12), terrain.getRoadHeight(z), z);
     scene.add(sign);
     return sign;
   }
 
   // Something crossing the road, timed to meet the player
   function spawnCrossing(z, kind) {
-    spawnDeerCrossing(z);
+    spawnDeerCrossing(z, kind === 'car');
+    if (kind === 'car' && callbacks.onToast) callbacks.onToast('🚗 Машина на перекрёстке!', 'warm');
     const ev = events[events.length - 1];
     const time = Math.max(1.4, (state.z - z) / Math.max(20, state.speed));
     const target = C.LANE_X[2 + Math.floor(Math.random() * 2)];
@@ -442,7 +454,7 @@ function createRoadEventSystem(scene, sharedTex, state, callbacks) {
       for (const x of [-1.4, 1.4]) g.add(box(0.75, 0.6, 2.05, 0x0b0f17, x, 0.35, 0));
       ev.legs = [];
     }
-    scene.remove(ev.mesh);
+    discard(ev.mesh); // the deer model being replaced
     ev.mesh = g;
     g.position.set(terrain.getRoadCurveX(z) + ev.x, terrain.getRoadHeight(z), z);
     scene.add(g);
@@ -453,11 +465,11 @@ function createRoadEventSystem(scene, sharedTex, state, callbacks) {
     const first = Math.random() < 0.5 ? 2 : 3;
     for (let i = 0; i < count; i++) {
       const lane = i === 0 ? first : 5 - first, rz = z - i * 70, x = C.LANE_X[lane];
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25, 0), new THREE.MeshStandardMaterial({ color: 0x6b6259, roughness: 0.95, flatShading: true }));
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25, 0), new THREE.MeshStandardMaterial({ color: 0x8a7f72, emissive: 0x2e2a26, roughness: 0.95, flatShading: true }));
       rock.position.set(terrain.getRoadCurveX(rz) + x, terrain.getRoadHeight(rz) + 0.8, rz);
       rock.rotation.set(Math.random() * 3, Math.random() * 3, 0);
       group.add(rock);
-      barriers.push({ mesh: rock, x, z: rz, hit: false });
+      barriers.push({ mesh: rock, x, z: rz, hit: false, rock: true });
     }
     scene.add(group);
     events.push({ type: 'construction', mesh: group, cones: [], barriers, beacons: [], phase: 0, baseZ: z - (count - 1) * 70 });
@@ -506,7 +518,6 @@ function createRoadEventSystem(scene, sharedTex, state, callbacks) {
   function update(dt) {
     sky.update(dt);
     fork.update();
-    const biome = state.currentBiome;
     const seg = terrain.getBiomeAtZ(state.z);
     if (seg !== 'broken_bridge' && -state.z > 200) {
       let start = state.z, end = state.z;
@@ -569,9 +580,16 @@ function createRoadEventSystem(scene, sharedTex, state, callbacks) {
           if (!br.hit && !airborneClear && Math.abs(br.z - state.z) < carHalfL + 0.4 && Math.abs(br.x - state.x) < carHalfW + 1.5) {
             br.hit = true;
             br.mesh.rotation.x = -0.65;
+            if (br.rock) br.flyX = br.x >= state.x ? 1 : -1;
             state.speed *= 0.65;
             if (callbacks.onDamage) callbacks.onDamage(18, 0.72);
           }
+        }
+        for (const br of ev.barriers) {
+          if (!br.flyX) continue;
+          br.mesh.position.x += br.flyX * 22 * dt;
+          br.mesh.position.y += 4 * dt;
+          br.mesh.rotation.z += 9 * dt;
         }
 
         if (ev.baseZ - 26 > state.z + 55) {
